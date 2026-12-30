@@ -3047,7 +3047,26 @@ void process_line_buffer(fc_thread_global_context_t * global_context, fc_thread_
 
 		}
 
-		if(SAM_FLAG_UNMAPPED & alignment_masks) continue;
+			if(SAM_FLAG_UNMAPPED & alignment_masks) {
+				if(global_context->is_split_or_exonic_only == 1) {
+					skipped_for_exonic ++;
+
+					if(skipped_for_exonic == 1 + global_context->is_paired_end_mode_assign){
+						if(global_context -> read_details_out_FP)
+							write_read_details_FP(global_context, thread_context,
+								"Unassigned_NonSplit", -1, NULL, bin1, bin2);
+
+						if(RG_ptr){
+							void ** tab4s = get_RG_tables(global_context, thread_context, RG_ptr);
+							fc_read_counters * sumtab = tab4s[1];
+							sumtab -> unassigned_junction_condition++;
+						}else thread_context->read_counters.unassigned_junction_condition ++;
+
+						return;
+					}
+				}
+				continue;
+			}
 
 		if( NH_value > 1 ) {
 			if(global_context -> is_multi_mapping_allowed == 0) {

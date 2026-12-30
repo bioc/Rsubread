@@ -268,11 +268,22 @@ featureCounts <- function(files,annot.inbuilt="mm39",annot.ext=NULL,isGTFAnnotat
         add_attr_numb <- 0
         if(!is.null(GTF.attrType.extra)) add_attr_numb <- length(GTF.attrType.extra)
 
-        x <- read.delim(fout,stringsAsFactors=FALSE, sep="\t")
+        x <- read.delim(fout,stringsAsFactors=FALSE, sep="\t", check.names=!byReadGroup)
         colnames(x)[1:6] <- c("GeneID","Chr","Start","End","Strand","Length")
-        colnames(x)[(7 + add_attr_numb ): (add_attr_numb + 6+length(out.col.names)) ] <- out.col.names
-        x_summary <- read.delim(paste(fout,".summary",sep=""), stringsAsFactors=FALSE, sep="\t")
-        colnames(x_summary)[2:ncol(x_summary)] <- out.col.names
+        x_summary <- read.delim(paste(fout,".summary",sep=""), stringsAsFactors=FALSE, sep="\t", check.names=!byReadGroup)
+        if(byReadGroup){
+            count.col.names <- colnames(x)[(7 + add_attr_numb):ncol(x)]
+            for(i in seq_along(files)){
+                file.prefix <- paste0(files[i], ":")
+                file.columns <- startsWith(count.col.names, file.prefix)
+                count.col.names[file.columns] <- paste0(out.col.names[i], substring(count.col.names[file.columns], nchar(files[i]) + 1))
+            }
+            colnames(x)[(7 + add_attr_numb):ncol(x)] <- count.col.names
+            colnames(x_summary)[2:ncol(x_summary)] <- count.col.names
+        }else{
+            colnames(x)[(7 + add_attr_numb):(add_attr_numb + 6 + length(out.col.names))] <- out.col.names
+            colnames(x_summary)[2:ncol(x_summary)] <- out.col.names
+        }
 
         if(juncCounts){
             x_jcounts <- read.delim(paste(fout,".jcounts",sep=""), stringsAsFactors=FALSE, sep="\t")
